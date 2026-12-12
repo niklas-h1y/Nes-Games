@@ -1,7 +1,9 @@
 CC65 ?= cl65
+AR65 ?= ar65
 GAME ?=
 REGISTRY := games/registry.yml
 BUILD_DIR := build
+NES_LIB := $(BUILD_DIR)/nes.lib
 
 .PHONY: list build clean check-game
 
@@ -13,9 +15,14 @@ check-game:
 	@test -f "games/$(GAME)/game.yml" || (echo "Unknown game: $(GAME)"; exit 2)
 	@test -f "games/$(GAME)/src/main.c" || (echo "Missing entry point for $(GAME)"; exit 2)
 
-build: check-game
+$(NES_LIB):
 	@mkdir -p $(BUILD_DIR)
-	$(CC65) -t nes -Oirs -o $(BUILD_DIR)/$(GAME).nes games/$(GAME)/src/main.c
+	cp /usr/share/cc65/lib/nes.lib $(NES_LIB)
+	$(AR65) d $(NES_LIB) neschar.o
+
+build: check-game $(NES_LIB)
+	@mkdir -p $(BUILD_DIR)
+	$(CC65) -t nes -Oirs -o $(BUILD_DIR)/$(GAME).nes games/$(GAME)/src/main.c $(NES_LIB)
 	@echo "Built $(BUILD_DIR)/$(GAME).nes"
 
 clean:
