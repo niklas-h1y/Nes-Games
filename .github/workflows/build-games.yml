@@ -1,0 +1,57 @@
+name: Build NES games
+
+on:
+  push:
+    paths:
+      - "games/**"
+      - "platform/**"
+      - "Makefile"
+      - ".github/workflows/build-games.yml"
+  pull_request:
+    paths:
+      - "games/**"
+      - "platform/**"
+      - "Makefile"
+      - ".github/workflows/build-games.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.games.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Read game registry
+        id: games
+        run: |
+          python -m pip install --quiet pyyaml
+          MATRIX="$(python -c 'import json,yaml; d=yaml.safe_load(open("games/registry.yml")); print(json.dumps({"game": d["games"]}))')"
+          echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: discover
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.discover.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install cc65
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cc65
+      - name: Compile ${{ matrix.game }}
+        run: make build GAME=${{ matrix.game }}
+      - name: Upload ${{ matrix.game }} ROM
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.game }}-nes
+          path: build/${{ matrix.game }}.nes
+          if-no-files-found: error
