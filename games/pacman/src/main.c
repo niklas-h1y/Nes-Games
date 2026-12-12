@@ -106,7 +106,7 @@ static void make_maze(void) {
 }
 
 static void draw_maze(void) {
-    u16 addr;
+    PPUMASK=0;
     wait_vblank();
     ppu_addr(0x2000);
     for (y=0; y<30; ++y) {
@@ -128,6 +128,8 @@ static void draw_maze(void) {
     /* Attribute table: four palette quadrants; all use palette zero. */
     ppu_addr(0x23C0);
     for (i=0;i<64;++i) PPUDATA=0;
+    PPUSCROLL=0; PPUSCROLL=0;
+    PPUMASK=0x1E;
 }
 
 static void set_palette(void) {
@@ -234,7 +236,7 @@ static void draw_sprites(void) {
     hide_sprites();
     put_sprite(0,(u8)(16+px*8),(u8)(8+py*8),4,0);
     for (i=0;i<4;++i)
-        put_sprite((u8)(i+1),(u8)(16+gx[i]*8),(u8)(8+gy[i]*8),(u8)(5+(i&3)),(u8)(i<<2));
+        put_sprite((u8)(i+1),(u8)(16+gx[i]*8),(u8)(8+gy[i]*8),(u8)(5+(i%3)),(u8)(i<<2));
     flush_sprites();
 }
 
