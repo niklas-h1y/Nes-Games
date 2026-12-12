@@ -18,11 +18,12 @@ check-game:
 $(NES_LIB):
 	@mkdir -p $(BUILD_DIR)
 	cp /usr/share/cc65/lib/nes.lib $(NES_LIB)
+	cp /usr/share/cc65/lib/nes.o $(BUILD_DIR)/nes.o
 	$(AR65) d $(NES_LIB) neschar.o
 
 build: check-game $(NES_LIB)
 	@mkdir -p $(BUILD_DIR)
-	$(CC65) -t nes -Oirs -o $(BUILD_DIR)/$(GAME).nes games/$(GAME)/src/main.c $(NES_LIB)
+	$(CC65) -t nes --lib-path $(BUILD_DIR) -Oirs -o $(BUILD_DIR)/$(GAME).nes games/$(GAME)/src/main.c
 	@echo "Built $(BUILD_DIR)/$(GAME).nes"
 
 clean:
