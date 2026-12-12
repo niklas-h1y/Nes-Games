@@ -1,0 +1,5 @@
+id: pacman
+title: Pac-Man
+status: scaffold
+entry: src/main.c
+description: First game target for the NES Games build platform.
