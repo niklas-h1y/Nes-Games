@@ -34,25 +34,32 @@ static u8 tilebuf[16];
 static const u8 dx[5] = {0, (u8)-1, 1, 0, 0};
 static const u8 dy[5] = {0, 0, 0, (u8)-1, 1};
 
-/* 8x8 tiles: blank, blue wall, dot, energizer, Pac-Man, four ghost colours. */
-static const u8 chr[128] = {
- /* 0 blank */
- 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,
- /* 1 wall */
- 255,255,255,255,255,255,255,255, 129,129,129,129,129,129,129,129,
- /* 2 pellet */
- 0,0,0,0,24,24,0,0, 0,0,0,0,0,0,0,0,
- /* 3 power pellet */
- 0,0,24,60,60,24,0,0, 0,0,0,0,0,0,0,0,
- /* 4 pacman */
- 60,126,255,255,255,255,126,60, 0,0,0,0,0,0,0,0,
- /* 5 ghost */
- 60,126,219,255,255,255,255,219, 0,0,36,36,0,0,0,0,
- /* 6 ghost variant */
- 60,126,255,219,255,255,255,219, 0,0,36,36,0,0,0,0,
- /* 7 ghost variant */
- 60,126,255,255,219,255,255,219, 0,0,36,36,0,0,0,0
+/* cc65's default NES linker config emits an 8 KiB CHR-ROM bank.
+ * Put the tile bytes in the cartridge image, not in attempted PPU writes.
+ * Background uses pattern table $0000; sprites use $1000.
+ */
+#pragma rodata-name ("CHARS")
+static const u8 chr_bg[4096] = {
+ /* tile 0 blank */ 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,
+ /* tile 1 blue wall */ 255,255,255,255,255,255,255,255, 129,129,129,129,129,129,129,129,
+ /* tile 2 pellet */ 0,0,0,0,24,24,0,0, 0,0,0,0,0,0,0,0,
+ /* tile 3 power pellet */ 0,0,24,60,60,24,0,0, 0,0,0,0,0,0,0,0,
+ /* tile 4 Pac-Man */ 60,126,255,255,255,255,126,60, 0,0,0,0,0,0,0,0,
+ /* tile 5 ghost */ 60,126,219,255,255,255,255,219, 0,0,36,36,0,0,0,0,
+ /* tile 6 ghost */ 60,126,255,219,255,255,255,219, 0,0,36,36,0,0,0,0,
+ /* tile 7 ghost */ 60,126,255,255,219,255,255,219, 0,0,36,36,0,0,0,0
 };
+static const u8 chr_sprites[4096] = {
+ /* tile 0 blank */ 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,
+ /* tile 1 blue wall */ 255,255,255,255,255,255,255,255, 129,129,129,129,129,129,129,129,
+ /* tile 2 pellet */ 0,0,0,0,24,24,0,0, 0,0,0,0,0,0,0,0,
+ /* tile 3 power pellet */ 0,0,24,60,60,24,0,0, 0,0,0,0,0,0,0,0,
+ /* tile 4 Pac-Man */ 60,126,255,255,255,255,126,60, 0,0,0,0,0,0,0,0,
+ /* tile 5 ghost */ 60,126,219,255,255,255,255,219, 0,0,36,36,0,0,0,0,
+ /* tile 6 ghost */ 60,126,255,219,255,255,255,219, 0,0,36,36,0,0,0,0,
+ /* tile 7 ghost */ 60,126,255,255,219,255,255,219, 0,0,36,36,0,0,0,0
+};
+#pragma rodata-name ("RODATA")
 
 static void wait_vblank(void) { while (!(PPUSTATUS & 0x80)) { } }
 static void ppu_addr(u16 a) { PPUADDR = (u8)(a >> 8); PPUADDR = (u8)a; }
@@ -141,14 +148,6 @@ static void set_palette(void) {
     };
     ppu_addr(0x3F00);
     for (i=0;i<32;++i) PPUDATA=pal[i];
-}
-
-static void upload_chr(void) {
-    ppu_addr(0x0000);
-    for (i=0;i<128;++i) PPUDATA=chr[i];
-    /* Duplicate the 1 KiB pattern set in the second pattern-table half. */
-    ppu_addr(0x1000);
-    for (i=0;i<128;++i) PPUDATA=chr[i];
 }
 
 static u8 read_pad(void) {
@@ -249,7 +248,7 @@ static void check_collisions(void) {
 static void init_hardware(void) {
     PPUCTRL=0; PPUMASK=0; APUSTATUS=0;
     wait_vblank(); wait_vblank();
-    upload_chr(); set_palette();
+    set_palette();
     ppu_addr(0x2000);
     for (i=0;i<960;++i) PPUDATA=0;
     ppu_addr(0x23C0);
