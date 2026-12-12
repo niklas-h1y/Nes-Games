@@ -1,0 +1,3 @@
+# Add one ID per game. Each ID must match a directory under games/.
+games:
+  - pacman
