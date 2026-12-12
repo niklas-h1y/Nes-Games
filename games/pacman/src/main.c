@@ -256,7 +256,7 @@ static void init_hardware(void) {
     for (i=0;i<64;++i) PPUDATA=0;
     hide_sprites(); flush_sprites();
     PPUSCROLL=0; PPUSCROLL=0;
-    PPUCTRL=0x80; /* NMI enabled, background table at $0000, sprites at $1000 */
+    PPUCTRL=0x00; /* Poll vblank in the main loop; keep NMI disabled. */
     PPUMASK=0x1E; /* show background/sprites including leftmost columns */
 }
 
